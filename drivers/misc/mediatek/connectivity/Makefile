@@ -10,6 +10,9 @@
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 # GNU General Public License for more details.
 #
+# Modified 2026-12-15 for Linux 7.3 on Xiaomi atom: ATOM_CONNADP=y builds
+# connadp.ko from wmt_build_in_adapter.c and atom_conn_adapter.c only.
+#
 
 # Connectivity combo driver
 # If KERNELRELEASE is defined, we've been invoked from the
@@ -29,12 +32,21 @@ ifneq ($(KERNELRELEASE),)
     MODULE_NAME := connadp
     obj-$(CONFIG_MTK_COMBO) += $(MODULE_NAME).o
 
+    ifeq ($(ATOM_CONNADP),y)
+        # Xiaomi atom (MT6873) on mainline Linux 7.3: only the WMT adapter.
+        # connectivity_build_in_adapter.c wraps kernel internals that are
+        # not exported; the atom kernel provides the needed helpers, and
+        # atom_conn_adapter.c the rest. No power throttling on atom.
+        $(MODULE_NAME)-objs += common/wmt_build_in_adapter.o
+        $(MODULE_NAME)-objs += common/atom_conn_adapter.o
+    else
     $(MODULE_NAME)-objs += common/connectivity_build_in_adapter.o
     $(MODULE_NAME)-objs += common/wmt_build_in_adapter.o
     $(MODULE_NAME)-objs += power_throttling/adapter.o
     $(MODULE_NAME)-objs += power_throttling/core.o
     ifeq ($(CONFIG_CONN_PWR_DEBUG),y)
         $(MODULE_NAME)-objs += power_throttling/test.o
+    endif
     endif
 
 
